@@ -36,6 +36,7 @@ This monorepo contains the following packages:
 - [Ad Formats](#ad-formats)
 - [Configuration](#configuration)
 - [Tracking](#tracking)
+- [Client Hints](#client-hints)
 - [Server-Side Rendering](#server-side-rendering)
 - [Next.js App Router](#nextjs-app-router)
 - [PopUnder Package](#popunder-package)
@@ -389,6 +390,38 @@ import { AdViewUnitTracking } from '@adview/react';
   <YourAdComponent />
 </AdViewUnitTracking>
 ```
+
+## Client Hints
+
+Ad requests from a publisher page are cross-origin. Browsers send only the low-entropy User-Agent Client Hints to the ad server (`Sec-CH-UA`, `Sec-CH-UA-Mobile`, `Sec-CH-UA-Platform`). The OS version (for example, Windows 11 vs 10), the device model and the full browser versions are not sent, and the User-Agent string is frozen for them.
+
+The fetch loader (`DynamicFetcherDataLoader`) therefore reads them once per page with `navigator.userAgentData.getHighEntropyValues()`. It adds them to every ad request as `ch-ua-*` query parameters in header syntax:
+
+| Parameter | Example |
+|-----------|---------|
+| `ch-ua-full-version-list` (or `ch-ua`) | `"Chromium";v="131.0.6778.86", "Microsoft Edge";v="131.0.2903.70"` |
+| `ch-ua-platform` | `"Windows"` |
+| `ch-ua-platform-version` | `"15.0.0"` |
+| `ch-ua-model` | `"Pixel 8"` (phones only) |
+| `ch-ua-mobile` | `?1` / `?0` |
+
+How it behaves:
+
+- A request waits at most 100 ms for the values. If they arrive later, the next requests on the page carry them.
+- The step is skipped in browsers without the API (Safari, Firefox) and during server-side rendering.
+- The ad server prefers the `Sec-CH-UA*` headers and takes from the query only what the headers lack.
+- To turn it off for a source, set `params: { clientHints: false }`.
+
+### Delegating hints to the ad server (optional)
+
+A publisher can also let the browser send the high-entropy hints as headers, for example to cover requests that do not go through adview. Add this to the page `<head>`, with the ad server origin:
+
+```html
+<meta http-equiv="Delegate-CH"
+      content="sec-ch-ua-platform-version https://ads.example.com; sec-ch-ua-model https://ads.example.com; sec-ch-ua-full-version-list https://ads.example.com">
+```
+
+Delegation works in Chromium-based browsers. `Critical-CH` does not help here: it applies only to navigations, not to ad requests.
 
 ## Server-Side Rendering
 
