@@ -15,6 +15,12 @@ export {
   getSearchParams,
   pageScrapers
 } from './getCollectPageData';
+export {
+  CLIENT_HINTS_TIMEOUT_MS,
+  HIGH_ENTROPY_HINTS,
+  clientHintsParams,
+  getClientHintsParams,
+} from './getClientHints';
 export { default as getDataLoaderFromConfig } from './getDataLoaderFromConfig';
 export { default as getPrepareURL } from './getPrepareURL';
 export { default as getRandomString } from './getRandomString';

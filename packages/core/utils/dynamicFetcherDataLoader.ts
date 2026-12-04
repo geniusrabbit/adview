@@ -5,6 +5,7 @@ import {
   AdViewGroupItem,
   AdViewSourceItem,
 } from 'typings';
+import getClientHintsParams from './getClientHints';
 import { RandomAdItems } from './getCollectPageData';
 
 type FetcherDataPrepareResponse = (data: any) => AdViewData | Error;
@@ -34,6 +35,12 @@ class DynamicFetcherDataLoader implements AdViewDataLoader {
   dataPreparer: FetcherDataPrepareResponse | undefined;
   /** When false, never pad responses with defaultData (waterfall-friendly). */
   fillWithDefaults: boolean = true;
+  /**
+   * When true (default), the request carries the browser's User-Agent Client
+   * Hints as `ch-ua-*` query parameters (see getClientHints). Source params
+   * `clientHints: false` turns it off.
+   */
+  sendClientHints: boolean = true;
 
   constructor(source: AdViewSourceItem);
   constructor(
@@ -57,6 +64,7 @@ class DynamicFetcherDataLoader implements AdViewDataLoader {
       timeout = params.timeout;
       dataPreparer = params.dataPreparer;
       fillWithDefaults = params.fillWithDefaults;
+      this.sendClientHints = params.clientHints !== false;
     } else {
       this.srcURL = srcURLOrSource;
     }
@@ -79,7 +87,9 @@ class DynamicFetcherDataLoader implements AdViewDataLoader {
     if (limit <= 0) {
       limit = 1;
     }
-    const targetURL = this.prepareURL(unitId, limit, format, query);
+    // Client hints first, so an explicit query value wins
+    const hints = this.sendClientHints ? await getClientHintsParams() : {};
+    const targetURL = this.prepareURL(unitId, limit, format, { ...hints, ...(query || {}) });
     const loc = getPageLocation();
 
     try {
